@@ -25,9 +25,9 @@ int main() {
 ```
 int main() {
     int x = 5;
-    double y = 10.5;
+    auto y = 10.5;
     // Using decltype to deduce the type of an expression
-    decltype(x + y) result = x + y;
+    auto result = decltype(y) (x + y);
     std::cout << result; // 15.5
     return 0;
 }
