@@ -27,10 +27,77 @@ int main() {
     int x = 5;
     auto y = 10.5;
     // Using decltype to deduce the type of an expression
-    auto result = decltype(y) (x + y);
+    auto result = decltype(x + y) (x + y);
     std::cout << result; // 15.5
     return 0;
 }
 ```
+
+## Примечания использования `auto` и `decltype`
+
+decltype возвращает полный тип объекта.  
+auto опускает `const` и `&`.
+```
+const int x = 5;
+const int& rx = x;
+int&& rrx = std::move(x);
+
+decltype(x)    // const int
+decltype(rx)   // const int&
+decltype(rrx)  // int&&
+```
+Если обернуть `x` в скобочки, то вернется тип ссылкой.  
+Нужно быть осторожным с этим при использование decltype(auto).
+```
+int x;
+decltype((x))   // int& (always lvalue reference for variables)
+```
+### Работа с decltype(auto) в C++14 изменилась.  
+При использование decltype будет браться значение по ссылки, то есть можно будет модифицировать его,
+а вот при использование auto происходит копирование.  
+```
+std::vector<int> vec = {1, 2, 3};
+
+decltype(auto) elem = vec[0];  // int&, can modify
+elem = 42;  // элемент vec[0] изменится
+
+auto elem2 = vec[0];  // int, copy
+elem2 = 42;  // элемент vec[0] не будет изменен
+```
+
+Ещё пример:
+```
+int x = 5;
+int& rx = x;
+
+decltype(auto) y = rx;   // y is int&
+auto z = rx;             // z is int (copy)
+```
+
+![Правила типов возвращаемых значений функций в C++14](https://miro.medium.com/v2/resize:fit:720/format:webp/1*zlicDp3_FnQoI6c_eMor8g.png)
+
+### Изменения в С++17 для prvalue
+Появилось Guaranteed Copy Elision (гарантированное устранение копирования).  
+prvalue больше не означает "временный объект".  
+Теперь: prvalue — это просто "выражение, которое инициализирует объект".
+```
+T foo() {
+    return T();
+}
+```
+* Объект T создаётся сразу на месте назначения.  
+* Можно возвращать некопируемые и неперемещаемые типы.
+* `T()` — это уже не объект, а инициализация. decltype смотрит не на выполнение, а на тип выражения.
+* Temporary materialization conversion. Объект создаётся, если нужен. (`const T& ref = T();`)
+
+## Использование `constexpr`
+
+`constexpr` спецификатор в С++ указывающий, что значение или функция могут быть оценены во время компиляции.  
+Это позволяет компилятору выполнять оптимизацию и гарантирует, что определенные выражения оцениваются во время компиляции, повышая производительность.  
+В контексте шаблонов, особенно полезен.  
+Он обеспечивает ветвление во время компиляции, то есть условие оценивается во время компиляции, и компилируется только соответствующая ветвь.  
+Этот подход обеспечивает безопасность типов и позволяет избежать проверок типов во время выполнения, что делает ваш код более эффективным.  
+
 Источники:
-* [dynamic type declaration in c++](https://codesignal.com/learn/courses/advanced-functional-programming-techniques/lessons/dynamic-type-declaration-in-cpp)
+* [Dynamic type declaration in c++](https://codesignal.com/learn/courses/advanced-functional-programming-techniques/lessons/dynamic-type-declaration-in-cpp)
+* [Decltype in Modern C++ Explained — A Complete Guide](https://towardsdev.com/cpp-decltype-explained-guide-c389abd7a6ca)
